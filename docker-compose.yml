@@ -1,0 +1,61 @@
+# Local full stack:  docker compose up --build
+# Web: http://localhost:3000   API: http://localhost:4000/api/v1   Docs: http://localhost:4000/api/docs
+# For day-to-day development you can run only the database:  docker compose up -d db
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: eduorbit
+      POSTGRES_PASSWORD: eduorbit
+      POSTGRES_DB: eduorbit
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eduorbit"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://eduorbit:eduorbit@db:5432/eduorbit
+      APP_SECRET: ${APP_SECRET:-replace-this-with-64-random-hex-characters-before-any-real-use-000}
+      APP_URL: http://localhost:3000
+      COOKIE_SECURE: "false"
+      STORAGE_DRIVER: local
+      STORAGE_LOCAL_DIR: /app/storage
+      EMAIL_DRIVER: log
+    ports: ["4000:4000"]
+    volumes: [uploads:/app/storage]
+
+  worker:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    depends_on: [api]
+    command: ["node", "dist/worker.js"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://eduorbit:eduorbit@db:5432/eduorbit
+      APP_SECRET: ${APP_SECRET:-replace-this-with-64-random-hex-characters-before-any-real-use-000}
+      APP_URL: http://localhost:3000
+      STORAGE_DRIVER: local
+      STORAGE_LOCAL_DIR: /app/storage
+      EMAIL_DRIVER: log
+    volumes: [uploads:/app/storage]
+
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    depends_on: [api]
+    environment:
+      API_INTERNAL_URL: http://api:4000
+    ports: ["3000:3000"]
+
+  # Optional ClamAV scanner. Enable with:  docker compose --profile scan up   and set CLAMAV_HOST=clamav:3310 on api.
+  clamav:
+    image: clamav/clamav:1.4
+    profiles: [scan]
+
+volumes:
+  pgdata:
+  uploads:

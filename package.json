@@ -1,0 +1,22 @@
+{
+  "name": "eduorbit",
+  "private": true,
+  "version": "0.1.0",
+  "description": "EduOrbit — One Connected Campus. Every Learning Journey.",
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter @eduorbit/api --filter @eduorbit/web dev",
+    "build": "pnpm --filter @eduorbit/shared build && pnpm --filter @eduorbit/api build && pnpm --filter @eduorbit/web build",
+    "db:migrate": "pnpm --filter @eduorbit/api db:migrate",
+    "db:seed": "pnpm --filter @eduorbit/api seed",
+    "test": "pnpm --filter @eduorbit/shared build && pnpm --filter @eduorbit/api test",
+    "test:e2e": "pnpm --filter @eduorbit/api test:e2e",
+    "test:ui": "pnpm --filter @eduorbit/web test:e2e",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "db:generate": "pnpm --filter @eduorbit/api db:generate"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@10.28.0"
+}

@@ -1,0 +1,33 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: eduorbit, POSTGRES_PASSWORD: eduorbit, POSTGRES_DB: eduorbit_test }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U eduorbit" --health-interval 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://eduorbit:eduorbit@localhost:5432/eduorbit_test
+      DATABASE_URL: postgresql://eduorbit:eduorbit@localhost:5432/eduorbit_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @eduorbit/shared build
+      - name: Type-check
+        run: pnpm -r typecheck
+      - name: Check migrations are up to date with the schema
+        run: pnpm --filter @eduorbit/api exec drizzle-kit check
+      - name: API unit + integration tests (real PostgreSQL)
+        run: pnpm --filter @eduorbit/api test
+      - name: Build
+        run: pnpm --filter @eduorbit/api build && pnpm --filter @eduorbit/web build
